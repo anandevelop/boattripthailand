@@ -3750,7 +3750,7 @@ teamDraw = function (open) {
   const card = [...v.querySelectorAll('.card')].find(c => c.querySelector('p.font-medium')?.textContent === 'การกระจายคำขอ');
   if (card) card.innerHTML = `<p class="font-medium">การกระจายลีดใหม่</p><ul class="mt-3 space-y-2 text-[12.5px]">
     <li class="flex gap-2"><i data-lucide="repeat" class="w-4 h-4 text-maroon shrink-0 mt-0.5"></i>วนตามลำดับ (round-robin) เฉพาะคนที่เปิด “รับคำขอจองใหม่” และพูดภาษาเดียวกับลูกค้า</li>
-    <li class="flex gap-2"><i data-lucide="message-circle" class="w-4 h-4 text-maroon shrink-0 mt-0.5"></i>ส่งการ์ดลีดเข้า LINE ของเซลล์ที่ได้รับ (ต้องเชื่อม LINE ที่เมนูโปรไฟล์ของแต่ละคน) พร้อมปุ่ม “รับเรื่อง”</li>
+    <li class="flex gap-2"><i data-lucide="message-circle" class="w-4 h-4 text-maroon shrink-0 mt-0.5"></i>ส่งการ์ดลีดเข้ากลุ่ม LINE ทีมขายทุกลีด พร้อมปุ่ม “รับเรื่อง” (เซลล์ต้องเชื่อม LINE ที่เมนูโปรไฟล์ของแต่ละคนก่อนกดรับเรื่อง)</li>
     <li class="flex gap-2"><i data-lucide="alarm-clock" class="w-4 h-4 text-maroon shrink-0 mt-0.5"></i>ถ้าไม่มีใครติดต่อลูกค้าใน 15 นาที แจ้งเตือนเข้ากลุ่ม LINE ทีมขาย</li></ul>`;
   icons();
 }; PAGES.find(p => p[0] === 'team')[3] = vTeam; }
@@ -4403,10 +4403,10 @@ function lnNotifyCard(sec, group, bot) {
   const mins = `<span class="flex items-center gap-2 mt-1.5 text-[12px] whitespace-nowrap">รอเกิน <input type="number" min="5" max="240" step="5" value="${L.slaMinutes}" ${ro || !L.sla ? 'disabled' : ''} class="inp !h-8 tnum" style="width:76px" onchange="lnNtSet('lead.slaMinutes', +this.value)"/> นาที</span>`;
   const inner = `<div class="grid gap-3">
     ${head('ลีดจากเว็บ')}
-    ${row('lead.newLead', 'ลีดใหม่', 'ส่งการ์ดลีดให้ผู้รับ (ถ้าผูก LINE ไว้) หรือเข้ากลุ่มถ้ายังไม่มีผู้รับ', L.newLead)}
+    ${row('lead.newLead', 'ลีดใหม่', 'ส่งการ์ดลีดเข้ากลุ่มทีมขายทุกลีด', L.newLead)}
     ${row('lead.dupLead', 'ลูกค้าส่งคำขอซ้ำ', 'ลูกค้าเดิมส่งฟอร์มซ้ำภายในเวลาสั้น ๆ (การ์ดสีเทา)', L.dupLead)}
     ${row('lead.sla', 'เตือนลีดที่ยังไม่มีคนติดต่อ', 'ส่งเข้ากลุ่มครั้งเดียวต่อลีด (การ์ดสีแดง)', L.sla, mins)}
-    ${row('lead.alwaysGroup', 'ส่งลีดเข้ากลุ่มทุกครั้ง', 'ปิด = ส่งเข้ากลุ่มเฉพาะลีดที่ผู้รับยังไม่ได้ผูก LINE', L.alwaysGroup)}
+    ${row('lead.personal', 'ส่งหาเซลล์ทางแชตส่วนตัวด้วย', 'ปิด = ส่งเข้ากลุ่มอย่างเดียว · ถ้ายังไม่ได้เชื่อมกลุ่ม จะส่งหาเซลล์ที่ได้ลีดแทน', L.personal)}
     ${head('ระบบ')}
     ${row('alerts.down', 'เว็บล่มเกิน 2 นาที', 'แจ้งอีกครั้งเมื่อกลับมาใช้ได้', D.alerts.down)}
     ${row('alerts.ttfb', 'เว็บตอบช้า (TTFB เกิน 1 วินาที 15 นาที)', '', D.alerts.ttfb)}

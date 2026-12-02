@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 const json = (d: unknown, status = 200) => Response.json(d, { status, headers: { 'Cache-Control': 'no-store' } });
 const actor = (u: User) => ({ id: u.id, role: u.role });
 
-const LEAD_L = { newLead: 'ลีดใหม่', dupLead: 'ลูกค้าส่งคำขอซ้ำ', sla: 'ลีดรอเกินเวลา', alwaysGroup: 'ส่งเข้ากลุ่มทุกครั้ง' } as const;
+const LEAD_L = { newLead: 'ลีดใหม่', dupLead: 'ลูกค้าส่งคำขอซ้ำ', sla: 'ลีดรอเกินเวลา', personal: 'ส่งหาเซลล์ทางแชตส่วนตัวด้วย' } as const;
 const SYS_L = { down: 'เว็บล่มเกิน 2 นาที', ttfb: 'TTFB เกิน 1 วินาที 15 นาที', cron: 'งานอัตโนมัติล้มเหลว', backup: 'สำรองข้อมูลล้มเหลว' } as const;
 async function notifyState() {
   const [lead, alerts, psi] = await Promise.all([loadLeadNotify(), loadAlerts(), psiCfg()]);

@@ -128,28 +128,29 @@ async function notifyNewLead(l: Lead, cust: { name: string; phone: string; whats
   const N = await loadLeadNotify();
   if (duplicate ? !N.dupLead : !N.newLead) return;
   const card = await leadCardFor(l, cust, duplicate ? 'ลูกค้าส่งคำขอซ้ำ' : assignee ? `ลีดใหม่ของ ${assignee.name} · ตอบภายใน ${N.slaMinutes} นาที` : 'ลีดใหม่ · ยังไม่มีผู้รับ');
-  await deliverLine(l.id, card, assignee, N.alwaysGroup, null);
+  await deliverLine(l.id, card, assignee, N.personal, null);
 }
 
-/** sends a lead card to the assignee's LINE and/or the sales group, and records the result on the lead (type 'line') */
-async function deliverLine(leadId: string, card: Parameters<typeof pushLine>[1][number], assignee: User | null, toGroup: boolean, by: User | null) {
+/** sends a lead card to the sales group (every lead), and to the assignee's own chat only when "personal" is on or
+ *  no group is connected; records the result on the lead (type 'line') */
+async function deliverLine(leadId: string, card: Parameters<typeof pushLine>[1][number], assignee: User | null, personal: boolean, by: User | null) {
   const group = await lineGroupId(), sent: string[] = [], errs: string[] = [];
-  if (assignee?.lineUserId) { const r = await pushLine(assignee.lineUserId, [card]); if (r.ok) sent.push(assignee.name); else errs.push(`${assignee.name}: ${r.error}`); }
-  if (group && (!assignee?.lineUserId || toGroup)) { const r = await pushLine(group, [card]); if (r.ok) sent.push('กลุ่มทีมขาย'); else errs.push(`กลุ่มทีมขาย: ${r.error}`); }
+  if (group) { const r = await pushLine(group, [card]); if (r.ok) sent.push('กลุ่มทีมขาย'); else errs.push(`กลุ่มทีมขาย: ${r.error}`); }
+  if (assignee?.lineUserId && (personal || !group)) { const r = await pushLine(assignee.lineUserId, [card]); if (r.ok) sent.push(assignee.name); else errs.push(`${assignee.name}: ${r.error}`); }
   if (!sent.length && !errs.length) errs.push('ไม่มีผู้รับ: ยังไม่ได้เชื่อมกลุ่ม LINE ทีมขาย และผู้รับผิดชอบยังไม่ได้เชื่อม LINE');
   const res = { ok: sent.length > 0, to: sent.join(', '), error: errs.join(' · ') };
   await db.insert(leadActivities).values({ leadId, userId: by?.id ?? null, type: 'line', data: { ...res, manual: !!by } });
   return res;
 }
 
-/** /admin → ลีด → "ส่งแจ้งเตือน LINE": the same card again, to the sales group and the assignee, sent by a person */
+/** /admin → ลีด → "ส่งแจ้งเตือน LINE": the same card again, to the sales group (+ the assignee when "personal" is on), sent by a person */
 export async function sendLeadLine(l: Lead, by: User) {
   await loadLineCfg();
   if (!lineEnabled()) throw new Error('ยังไม่ได้เชื่อม LINE · ตั้งค่าที่ ตั้งค่า → LINE & แจ้งเตือน');
   const [cust] = await db.select().from(customers).where(eq(customers.id, l.customerId));
   const [assignee] = l.assignedToId ? await db.select().from(users).where(eq(users.id, l.assignedToId)) : [];
   const card = await leadCardFor(l, { name: cust?.name ?? '-', phone: cust?.phone ?? '', whatsapp: cust?.whatsapp }, assignee ? `ลีดของ ${assignee.name} · ส่งโดย ${by.name}` : `ลีด · ส่งโดย ${by.name}`);
-  return deliverLine(l.id, card, assignee ?? null, true, by);
+  return deliverLine(l.id, card, assignee ?? null, (await loadLeadNotify()).personal, by);
 }
 
 /** Leads not contacted within SLA → alert the group (and admins) once. Called every minute by instrumentation. */
