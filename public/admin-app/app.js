@@ -4457,8 +4457,8 @@ function lnPush() { lnBusy('push', api('POST', 'line/push').then(() => toast('�
   $('#view button[onclick="cfgSave()"]')?.classList.add('hidden');   // this tab saves through its own buttons
 }; PAGES.find(p => p[0] === 'settings')[3] = vSettings; }
 
-/* ---------- Liquid Glass v2 · page details (styles in glass2.css) ---------- */
-/* page name on <body> so glass2.css can style one page without new markup */
+/* ---------- Liquid Glass v2 · page details (styles in pro.css) ---------- */
+/* page name on <body> so pro.css can style one page without new markup */
 { const _r = route; route = function () { _r(); document.body.dataset.page = CUR; }; }
 
 /* tabs: a white thumb slides from the last tab to the new one (works across re-renders) */

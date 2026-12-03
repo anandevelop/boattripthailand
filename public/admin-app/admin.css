@@ -1,5 +1,5 @@
 
-  body { font-family:Jost,"IBM Plex Sans Thai",system-ui,sans-serif; font-size:13px; color:#231416; background:#f8f4f3; -webkit-font-smoothing:antialiased; }
+  body { font-family:Inter,"IBM Plex Sans Thai",system-ui,sans-serif; font-size:13px; color:#231416; background:#f8f4f3; -webkit-font-smoothing:antialiased; }
   :focus { outline:none; } :focus-visible { outline:1.5px solid #70000e; outline-offset:2px; }
   .card { background:#fff; border-radius:16px; box-shadow:0 0 0 1px rgb(35 20 22 / .07); }
   .nav-i { display:flex; align-items:center; gap:10px; height:38px; padding:0 12px; border-radius:10px; color:#6b5e60; transition:background .15s,color .15s; width:100%; text-align:left; }
