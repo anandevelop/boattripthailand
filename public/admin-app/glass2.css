@@ -80,7 +80,9 @@ header.sticky .btn.btn-g .bg-maroon { box-shadow:0 0 0 2px #fff; }
 
 /* ---------- inputs ---------- */
 .inp { height:40px; border-radius:13px; background-color:rgb(255 255 255 / .72) !important; box-shadow:inset 0 0 0 1px rgb(29 18 20 / .09), 0 1px 0 #fff; font-size:13.5px; transition:box-shadow .15s, background .15s; }
-.inp:focus, .inp:focus-within { background-color:#fff !important; box-shadow:inset 0 0 0 1.5px var(--maroon), 0 0 0 4px rgb(112 0 14 / .09); }
+/* one soft ring on focus (was the ring + the global :focus-visible outline = two lines) */
+.inp:focus, .inp:focus-within { background-color:#fff !important; box-shadow:inset 0 0 0 1px rgb(112 0 14 / .55), 0 0 0 3px rgb(112 0 14 / .08); }
+.inp:focus-visible, .inp:focus-within :focus-visible { outline:none; }
 textarea.inp { border-radius:14px; }
 .inp.flt { height:38px; }
 

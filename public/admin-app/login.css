@@ -121,3 +121,6 @@
   .lg-qr { grid-template-columns:104px minmax(0,1fr); } .lg-qr img { width:104px; height:104px; }
   .lg-otp { gap:6px; } .lg-otp input { height:52px; font-size:22px; border-radius:14px; }
 }
+
+/* the field already shows its own focus ring: no second outline from admin.css :focus-visible */
+.lg-inp :focus-visible, .lg-otp input:focus-visible { outline:none; }
