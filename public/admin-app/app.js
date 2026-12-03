@@ -4521,15 +4521,13 @@ function sparkSvg(vals, color = '#70000e') {
   icons();
 }; PAGES.find(p => p[0] === 'dashboard')[3] = vDashboard; }
 
-/* รายละเอียดลีด: 5-step progress — ลีดใหม่ · ติดต่อแล้ว · กำลังคุย · มัดจำแล้ว · ปิดการขาย
-   "มัดจำแล้ว" comes from the deal payments (ราคาที่ตกลง & การชำระเงิน), so the lead statuses stay as they are */
+/* รายละเอียดลีด: 4-step progress — ลีดใหม่ · ติดต่อแล้ว · กำลังคุย · ปิดการขาย */
 function leadSteps(id) {
   const l = BOOKINGS.find(b => b.id === id); if (!l) return;
   const row = [...document.querySelectorAll('#drawer .flex.items-center.gap-1')].find(r => r.querySelector('.h-1\\.5')); if (!row) return;
-  let d = null; try { d = DEALS[l.dbId] || null; } catch (e) { }
-  const paid = !!d && d.paid > 0 && (!d.deposit || d.paid >= d.deposit);
-  const S = [['new', 'ลีดใหม่'], ['contacted', 'ติดต่อแล้ว'], ['talking', 'กำลังคุย'], ['deposit', 'มัดจำแล้ว'], ['won', 'ปิดการขาย']];
-  const idx = l.status === 'won' ? 4 : paid ? 3 : Math.max(0, ['new', 'contacted', 'talking'].indexOf(l.status));
+  // no "มัดจำแล้ว" step: payments are handled by sales outside the system
+  const S = [['new', 'ลีดใหม่'], ['contacted', 'ติดต่อแล้ว'], ['talking', 'กำลังคุย'], ['won', 'ปิดการขาย']];
+  const idx = l.status === 'won' ? 3 : Math.max(0, ['new', 'contacted', 'talking'].indexOf(l.status));
   const lost = l.status === 'lost';
   row.classList.add('lead-steps'); row.classList.replace('items-center', 'items-start');
   row.innerHTML = S.map(([k, t], i) => `<div class="flex-1"><div class="h-1.5 rounded-full ${lost ? 'bg-[#f3d6d8]' : i <= idx ? 'bg-maroon' : 'bg-sand-100'}"></div><p class="text-[10px] mt-1.5 ${!lost && i === idx ? 'text-ink' : 'text-muted'}">${t}${k === 'deposit' && paid && d?.paid ? ` <span class="tnum">฿${Number(d.paid).toLocaleString()}</span>` : ''}</p></div>`).join('');
@@ -6125,8 +6123,8 @@ function wonGo(id, force) {
   api('POST', `leads/${encodeURIComponent(id)}/status`, { status: 'won', force }).then(r => {
     syncLead(r); closeModal();
     const l = BOOKINGS.find(x => x.id === id);
-    toast(force ? 'ปิดการขายแล้ว (ยืนยันจองซ้อน)' : 'ปิดการขายแล้ว · ใส่ราคาที่ตกลงกับลูกค้าด้วย');
-    if (l && dealOf(l).price == null) { bookingDetail(id); setTimeout(() => { const i = $('#dlPrice'); i?.scrollIntoView({ block: 'center' }); i?.focus(); }, 60); }
+    toast(force ? 'ปิดการขายแล้ว (ยืนยันจองซ้อน)' : 'ปิดการขายแล้ว');
+    if (l && DRAWER_LEAD === id && $('#drawer').classList.contains('open')) bookingDetail(id);
   }).catch(e => {
     rerender(); if (DRAWER_LEAD === id && $('#drawer').classList.contains('open')) bookingDetail(id);
     if (e.status !== 409) return fail(e);
@@ -6159,14 +6157,8 @@ function dealBox(l) {
       <button class="btn btn-p dl-pay-b" onclick="const a=dlMoney($('#dpAmt').value);if(!+a)return toast('ใส่จำนวนเงินที่ได้รับ');dealApi('${l.id}',{op:'pay',amount:a,at:$('#dpAt').value,method:$('#dpM').value,note:$('#dpN').value},'บันทึกรับเงินแล้ว')">รับเงิน</button></div>`}
     <p class="text-[11px] text-muted">ราคานี้ไม่เปลี่ยนตามฤดูกาลที่แก้ภายหลัง${d.updatedBy ? ` · แก้ล่าสุดโดย ${esc(d.updatedBy)} ${fmtD(iso(new Date(d.updatedAt)))}` : ''}</p></div>`;
 }
-{ const _bd = bookingDetail; bookingDetail = function (id) {
-  _bd(id); const l = BOOKINGS.find(x => x.id === id), d = $('#drawer');
-  if (!l || !d.classList.contains('open') || $('#dealBox')) return;
-  // after "สิ่งที่สนใจ" (boat, date, guests)
-  const anchor = [...d.querySelectorAll('p.lbl')].find(x => x.textContent === 'สิ่งที่สนใจ')?.parentElement || d.querySelector('.overflow-y-auto > *');
-  anchor?.insertAdjacentHTML('afterend', dealBox(l));
-  icons();
-}; }
+/* the deal box (agreed price, deposit, payments) is not shown: the site only collects leads, sales agree the price and
+   take payment with the customer themselves (Dec 2026). dealBox() and the /deal API stay for old data. */
 /* ---------- customers: edit · merge · PDPA erase ---------- */
 function custApi(id, op, method, body) { return api(method, `customers/${encodeURIComponent(id)}${op === 'edit' ? '' : '/' + op}`, body); }
 function custEdit(id) {
