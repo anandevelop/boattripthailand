@@ -209,8 +209,8 @@ export async function renderSite(url: URL, cfg: Record<string, string>, opts: { 
   // expired by time → last copy now, new one in the background. Changed in the admin → wait for the new one,
   // unless anything else is already rendering (a crawl, the warm-up): then the last copy too. A render blocks the whole
   // process, so a crawl right after an admin save must not queue one blocking render per URL behind each other.
-  if (hit.gen === S.gen || S.queued > 1) { if (!opts.warm) promote(key); job.catch(e => console.error('[ssr]', pk, e)); return unzip(hit); }
-  try { return await job; } catch (e) { console.error('[ssr]', pk, e); return unzip(hit); }
+  if (hit.gen === S.gen || S.queued > 1) { if (!opts.warm) promote(key); job.catch(e => { if (!(e instanceof Stale)) console.error('[ssr]', pk, e); }); return unzip(hit); }
+  try { return await job; } catch (e) { if (!(e instanceof Stale)) console.error('[ssr]', pk, e); return unzip(hit); }
 }
 function fresh(key: string, url: URL, cfg: Record<string, string>, a: Assets, low = false) {
   const running = inflight.get(key);
@@ -228,7 +228,7 @@ function fresh(key: string, url: URL, cfg: Record<string, string>, a: Assets, lo
       if (pi && body) post = { id: pi.id, ...body };
     }
     const lang = /^\/en(\/|$)/.test(url.pathname) ? 'en' : 'th';
-    const html = await enqueue(key, () => run(a, url, data, { __CFG__: cfg, __POST__: post }, lang, false, `${lang}|${a.version}|${bundle.version}`).replace('__DV__', bundle.version), low);
+    const html = await enqueue(key, () => { if (low && g !== S.gen) throw new Stale(); return run(a, url, data, { __CFG__: cfg, __POST__: post }, lang, false, `${lang}|${a.version}|${bundle.version}`).replace('__DV__', bundle.version); }, low);
     pageCache.delete(key);
     pageCache.set(key, { at: Date.now(), gen: g, gz: gzipSync(html), pk: url.pathname + url.search });
     if (pageCache.size > MAX_PAGES) for (const k of pageCache.keys()) { if (pageCache.size <= MAX_PAGES * 0.8) break; pageCache.delete(k); }   // oldest first
@@ -243,10 +243,14 @@ export function clearSiteCache() {
   // re-render the cached pages in the background a few seconds after the last save (saves often come in bursts: an AI
   // editing 20 covers, a scheduled batch). Without this every page waited for a fresh render on its first visit after a
   // save, and a crawl right after one met ~0.5–2 s pages. While it runs visitors get the last copy (S.queued > 1), and a
-  // page someone opens is moved to the front.
+  // page someone opens is moved to the front. Waits 20 s after the last save, and background renders queued before a
+  // newer save are dropped at their turn, so a burst of saves (an AI editing 40 articles) never stacks up full
+  // re-renders: they kept the server busy and requests timed out (502).
   if (S.rewarm) clearTimeout(S.rewarm);
-  S.rewarm = setTimeout(rewarm, 5000); S.rewarm.unref?.();
+  S.rewarm = setTimeout(rewarm, 20_000); S.rewarm.unref?.();
 }
+/** a background render whose content changed again before its turn: skipped (the next re-render does it) */
+class Stale extends Error {}
 function rewarm() {
   S.rewarm = undefined;
   const cfg = S.cfg, a = S.assets; if (!cfg || !a) return;
